@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zereg.mn постер</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm newsroom tool for one non-technical editor; big, obvious, Mongolian.
+   IDEA: the poster itself on a light-table; everything else is three plain steps under it.
+   PICTURE: the live poster preview, full width, updating as she types.
+   COLOUR and TYPE: zereg red #d6262b accent on white / deep ink at night; Fira Sans throughout (same as the poster).
+   LAYOUT: preview on top, numbered steps in one column below; side by side above 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#121315);--card:light-dark(#fff,#1c1d21);--ink:light-dark(#16171a,#f1f1ef);--mute:light-dark(#5d6068,#a6a9b0);--line:light-dark(#dcdcd8,#2e3036);--red:#d6262b;--redink:light-dark(#b81d22,#ff6b6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Fira Sans",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;padding:16px max(5vw,16px);border-bottom:4px solid var(--red);background:var(--card)}
+.logo{width:40px;height:40px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:800;font-size:22px}
+header h1{font-size:22px;margin:0;font-weight:700}
+header p{margin:0;color:var(--mute);font-size:14px}
+main{display:grid;gap:24px;padding:20px max(5vw,16px) 48px;max-width:1240px;margin:auto}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}.stage{position:sticky;top:16px}}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;place-items:center}
+canvas{display:block;width:100%;height:auto;max-height:72vh;object-fit:contain;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.18);touch-action:none;cursor:grab}
+canvas.dragging{cursor:grabbing}
+.tools{width:100%;display:grid;gap:10px;margin-top:12px}
+.tools .hint{margin:0}
+.zoom{display:flex;align-items:center;gap:12px;font-weight:600;font-size:15px}
+.zoom input{flex:1;accent-color:var(--red);height:32px}
+#reset{justify-self:start}
+.steps{display:grid;gap:16px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.step h2{font-size:18px;margin:0 0 10px;display:flex;gap:10px;align-items:center}
+.n{width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--card);display:grid;place-items:center;font-size:15px;flex:none}
+.pick{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;font-weight:600;color:var(--ink);padding:10px;text-align:center}
+.pick:hover,.pick:focus-within{border-color:var(--red)}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+textarea,input[type=text]{width:100%;font:600 18px/1.4 "Fira Sans",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+textarea{min-height:110px;resize:vertical}
+textarea:focus,input:focus,button:focus-visible,.pick:focus-within{outline:3px solid color-mix(in srgb,var(--red) 55%,transparent);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px "Fira Sans",system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.dot{width:14px;height:14px;border-radius:50%}
+.row{display:grid;gap:10px;margin-top:10px}
+.save{width:100%;min-height:60px;border:0;border-radius:14px;background:var(--red);color:#fff;font:700 20px "Fira Sans",system-ui,sans-serif;cursor:pointer}
+.save:disabled{opacity:.45;cursor:not-allowed}
+.msg{margin:10px 0 0;font-size:15px;color:var(--mute)}
+.msg.ok{color:light-dark(#127a3d,#6bd393)}.msg.bad{color:var(--redink)}
+#fallback{display:none;margin-top:12px}
+#fallback img{width:100%;border-radius:8px;border:1px solid var(--line)}
+small.count{float:right;color:var(--mute);font-weight:400;font-size:13px}
+@media(prefers-reduced-motion:no-preference){canvas{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true">Z</div>
+  <div><h1>zereg.mn постер хийх</h1><p>Зураг + гарчиг → бэлэн постер</p></div>
+</header>
+
+<main>
+  <section class="stage" aria-label="Постерийн харагдах байдал">
+    <canvas id="cv" width="1080" height="1350" role="img" aria-label="Постер"></canvas>
+    <div class="tools">
+      <p class="hint" id="howto">✋ Гарчгийг чирж зөөнө. Зургийг чирж байрлалыг өөрчилнө. Утсан дээр 2 хуруугаар томруулна.</p>
+      <label class="zoom">🔍 Зураг томруулах <input type="range" id="zoom" min="100" max="400" value="100" disabled></label>
+      <button type="button" class="chip" id="reset">↺ Анхны байрлал</button>
+    </div>
+  </section>
+
+  <section class="steps">
+    <div class="step">
+      <h2><span class="n">1</span>Зураг сонгох</h2>
+      <label class="pick" id="pickLabel"><input type="file" id="file" accept="image/*"><span id="pickText">📷 Зураг сонгох эсвэл энд чирж оруулах</span></label>
+      <p class="hint">Зураг сонгохгүй бол өнгөт дэвсгэртэй постер гарна.</p>
+    </div>
+
+    <div class="step">
+      <h2><span class="n">2</span>Гарчиг бичих <small class="count" id="count"></small></h2>
+      <textarea id="title" placeholder="Мэдээний гарчгаа энд бичнэ үү…">Засгийн газар 2027 онд татварын ачааллыг 1.3 их наяд төгрөгөөр бууруулахаар шийдвэрлэв</textarea>
+      <label class="zoom" style="margin-top:12px">Aa Үсгийн хэмжээ <input type="range" id="fsize" min="60" max="150" value="100"><span id="fsizeVal" class="hint" style="margin:0;min-width:3.5em;text-align:right">Автомат</span></label>
+      <div class="chips" id="aligns" role="group" aria-label="Байрлал" style="margin-top:10px"></div>
+    </div>
+
+    <div class="step">
+      <h2><span class="n">3</span>Ангилал ба хэмжээ</h2>
+      <div class="chips" id="cats" role="group" aria-label="Ангилал"></div>
+      <div class="row">
+        <input type="text" id="label" placeholder="Өөр шошго (заавал биш), жишээ нь ЯАРАЛТАЙ" maxlength="24">
+      </div>
+      <div class="chips" id="sizes" role="group" aria-label="Хэмжээ" style="margin-top:12px"></div>
+      <p class="hint" style="margin-top:14px">Текст тод харагдах арга:</p>
+      <div class="chips" id="styles" role="group" aria-label="Текстийн дэвсгэр"></div>
+    </div>
+
+    <div class="step">
+      <h2><span class="n">4</span>Хадгалах</h2>
+      <button class="save" id="save">⬇ Постер хадгалах</button>
+      <p class="msg" id="msg"></p>
+      <div id="fallback"><p class="hint">Доорх зурган дээр удаан дарж (утсан дээр) эсвэл баруун товч дарж (компьютер дээр) <b>«Зургийг хадгалах»</b>-ыг сонгоно уу.</p><img id="fbimg" alt="Бэлэн постер"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const CATS = [
+  {k:"politics", name:"Улс төр", label:"УЛС ТӨР", dark:[24,39,84], light:[52,78,160]},
+  {k:"economy", name:"Эдийн засаг", label:"ЭДИЙН ЗАСАГ", dark:[9,70,60], light:[22,130,105]},
+  {k:"society", name:"Нийгэм", label:"НИЙГЭМ", dark:[92,32,28], light:[176,66,50]},
+  {k:"world", name:"Дэлхий", label:"ДЭЛХИЙ", dark:[40,40,48], light:[88,92,110]},
+  {k:"sport", name:"Спорт", label:"СПОРТ", dark:[120,70,10], light:[214,130,22]},
+];
+const STYLES = [
+  {k:"auto", name:"Автомат сүүдэр"},
+  {k:"panel", name:"Өнгөт хавтан"},
+];
+const LOGO = new Image();
+LOGO.src = "data:image/png;base64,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";
+LOGO.onload = () => draw();
+const SIZES = [
+  {k:"portrait", name:"Facebook пост (босоо)", w:1080, h:1350},
+  {k:"square", name:"Дөрвөлжин", w:1080, h:1080},
+  {k:"wide", name:"Сайтын зураг (хэвтээ)", w:1200, h:630},
+];
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+const store = { get(k){ try { return localStorage.getItem("zp-"+k) } catch(e){ return null } },
+                set(k,v){ try { localStorage.setItem("zp-"+k, v) } catch(e){} } };
+let cat = CATS.find(c => c.k === store.get("cat")) || CATS[0];
+let size = SIZES.find(s => s.k === store.get("size")) || SIZES[0];
+let photo = null;
+let zoom = 1, pOff = {x:0, y:0}, tOff = {x:0, y:0}, box = null;   // photo zoom/offset, text offset, text box
+let style = STYLES.find(x => x.k === store.get("style")) || STYLES[0];
+const ALIGNS = [{k:"left", name:"⇤ Зүүн"}, {k:"center", name:"↔ Голд"}, {k:"right", name:"Баруун ⇥"}];
+let align = ALIGNS.find(x => x.k === store.get("align")) || ALIGNS[0];
+let fontScale = 1;
+
+function chips(el, list, current, onPick, withDot){
+  el.innerHTML = list.map(x => `<button type="button" class="chip" data-k="${x.k}" aria-pressed="${x.k===current.k}">${withDot?`<span class="dot" style="background:rgb(${x.light})"></span>`:""}${x.name}</button>`).join("");
+  el.onclick = e => { const b = e.target.closest(".chip"); if(!b) return;
+    el.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c===b));
+    onPick(list.find(x => x.k === b.dataset.k)); };
+}
+chips($("cats"), CATS, cat, c => { cat = c; store.set("cat", c.k); draw(); }, true);
+chips($("sizes"), SIZES, size, s => { size = s; store.set("size", s.k); tOff = {x:0,y:0}; pOff = {x:0,y:0}; draw(); });
+chips($("styles"), STYLES, style, x => { style = x; store.set("style", x.k); draw(); });
+chips($("aligns"), ALIGNS, align, x => { align = x; store.set("align", x.k); tOff = {x:0, y:tOff.y}; draw(); });
+
+function wrap(text, maxW){
+  const words = text.trim().split(/\s+/).filter(Boolean), lines = [];
+  let cur = "";
+  for (const w of words){
+    const t = cur ? cur + " " + w : w;
+    if (ctx.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function rgb(a, k=1, alpha=1){ return `rgba(${a.map(v=>Math.round(v*k)).join(",")},${alpha})`; }
+function today(){
+  const p = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Ulaanbaatar",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  return p.replaceAll("-", ".");
+}
+
+// average brightness (0..1) of a canvas area, sampled every few pixels
+function brightness(x, y, w, h){
+  x = Math.max(0, Math.round(x)); y = Math.max(0, Math.round(y));
+  w = Math.min(cv.width - x, Math.round(w)); h = Math.min(cv.height - y, Math.round(h));
+  if (w <= 0 || h <= 0) return 0;
+  const d = ctx.getImageData(x, y, w, h).data, v = [];
+  for (let i = 0; i < d.length; i += 4 * 5) v.push((0.2126*d[i] + 0.7152*d[i+1] + 0.0722*d[i+2]) / 255);
+  if (!v.length) return 0;
+  v.sort((a, b) => a - b);
+  const mean = v.reduce((a, b) => a + b, 0) / v.length, p90 = v[Math.floor(v.length * .9)];
+  return Math.max(mean / 0.28, p90 / 0.42);          // > 1 means "too bright for white text"
+}
+
+function layout(W, H, s, wide){
+  const pad = W*0.06, title = $("title").value.trim() || "Гарчгаа бичнэ үү";
+  const r = Math.round(54*s*(wide?1:1.15));                    // logo badge radius
+  const badgeBottom = pad*0.7 + 2.1*r + 34*s;          // logo + small "zereg.mn" under it
+  const maxLines = wide ? 4 : 5;
+  const ph = 46*s, pillGap = 22*s;
+  const top = photo ? Math.max(H*(wide ? .30 : .45), badgeBottom + ph + pillGap + 24*s)
+                    : badgeBottom + ph + pillGap + 30*s;
+  const bottom = H - pad*0.9;
+  let fs = Math.round(64*s*(wide?1:1.25)), lines, lh;
+  for (; fs > 30*s; fs -= 2){
+    ctx.font = `700 ${fs}px "Fira Sans"`;
+    lines = wrap(title, W-2*pad); lh = fs*1.2;
+    if (lines.length <= maxLines && bottom - lines.length*lh >= top) break;
+  }
+  if (fontScale !== 1){                                   // manual size: bigger/smaller than the automatic fit
+    fs = Math.round(fs * fontScale); ctx.font = `700 ${fs}px "Fira Sans"`;
+    lines = wrap(title, W-2*pad); lh = fs*1.2;
+  } else if (lines.length > maxLines){ lines = lines.slice(0, maxLines); lines[maxLines-1] = lines[maxLines-1].replace(/[ .,]+$/,"") + "…"; }
+  const y = photo ? bottom - lines.length*lh : top + ((bottom-top) - lines.length*lh)/2;
+  return {pad, title, r, fs, lines, lh, y, ph, py: y - ph - pillGap, bottom};
+}
+
+function draw(){
+  const W = size.w, H = size.h, s = W/1200, wide = size.k === "wide";
+  cv.width = W; cv.height = H;
+  ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+  const L = layout(W, H, s, wide);
+  // text block (label + headline) — can be dragged
+  ctx.font = `700 ${L.fs}px "Fira Sans"`;
+  const blockW = Math.max(...L.lines.map(l => ctx.measureText(l).width), 200*s);
+  const lineX = w => align.k === "left" ? 0 : align.k === "center" ? (blockW - w)/2 : blockW - w;
+  const blockH = (L.y + L.lines.length*L.lh) - L.py;
+  ctx.font = `600 ${Math.round(26*s*(wide?1:1.1))}px "Fira Sans"`;
+  const pillW = ctx.measureText(($("label").value.trim() || cat.label).toUpperCase()).width + 36*s;
+  ctx.font = `700 ${L.fs}px "Fira Sans"`;
+  const defX = align.k === "left" ? L.pad : align.k === "center" ? (W - blockW)/2 : W - L.pad - blockW;
+  const bx = Math.max(10*s, Math.min(W - blockW - 10*s, defX + tOff.x));
+  const by = Math.max(L.pad*0.7 + 2.1*L.r + 50*s, Math.min(H - L.pad*0.6 - blockH, L.py + tOff.y));   // never over the logo
+  tOff = {x: bx - defX, y: by - L.py};
+  box = {x: bx, y: by, w: blockW, h: blockH};
+  const dy = by - L.py;                                          // how far the text moved
+  L.py = by; L.y += dy; L.pad2 = bx;
+  const textTop = L.py - 30*s, textBottom = L.py + blockH + 30*s;
+  const nearBottom = textBottom > H - 220*s;                     // text sits near the bottom edge
+
+  if (photo){
+    const sc = Math.max(W/photo.width, H/photo.height)*zoom, pw = photo.width*sc, ph = photo.height*sc;
+    const bx0 = (W-pw)/2, by0 = (H-ph)*0.35;
+    const x = Math.max(W-pw, Math.min(0, bx0 + pOff.x)), y = Math.max(H-ph, Math.min(0, by0 + pOff.y));
+    pOff = {x: x - bx0, y: y - by0};                              // keep the photo covering the poster
+    ctx.drawImage(photo, x, y, pw, ph);
+    // light shade at the top so the logo badge and photo blend
+    const tg = ctx.createLinearGradient(0, 0, 0, H*.25);
+    tg.addColorStop(0, "rgba(0,0,0,.35)"); tg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = tg; ctx.fillRect(0, 0, W, H*.25);
+    const bandBottom = nearBottom ? H : textBottom;
+    if (style.k === "panel"){
+      ctx.fillStyle = rgb(cat.dark, 1, .9);
+      ctx.fillRect(0, textTop, W, bandBottom - textTop);
+    } else {
+      // smooth dark band that follows the text: clear above -> dark behind the text -> clear below (or to the edge)
+      const top0 = Math.max(0, textTop - H*.22), bot0 = nearBottom ? H : Math.min(H, textBottom + H*.14);
+      const span = bot0 - top0 || 1, at = v => Math.max(0, Math.min(1, (v - top0)/span));
+      const g = ctx.createLinearGradient(0, top0, 0, bot0);
+      g.addColorStop(0, rgb(cat.dark,.45,0));
+      g.addColorStop(at(textTop - H*.08), rgb(cat.dark,.45,.35));
+      g.addColorStop(at(textTop + 20*s), rgb(cat.dark,.45,.72));
+      g.addColorStop(at(textBottom), rgb(cat.dark,.45,.82));
+      g.addColorStop(1, rgb(cat.dark,.45, nearBottom ? .9 : 0));
+      ctx.fillStyle = g; ctx.fillRect(0, top0, W, bot0 - top0);
+      // AUTO: measure the brightest parts behind the letters; darken more until white text is clearly readable
+      for (let i = 0; i < 10 && brightness(bx, textTop + 24*s, blockW, blockH + 10*s) > 1; i++){
+        const g2 = ctx.createLinearGradient(0, textTop - 80*s, 0, bandBottom + 60*s);
+        g2.addColorStop(0, rgb(cat.dark,.35,0)); g2.addColorStop(.18, rgb(cat.dark,.35,.28));
+        g2.addColorStop(.85, rgb(cat.dark,.35,.28)); g2.addColorStop(1, rgb(cat.dark,.35, nearBottom ? .28 : 0));
+        ctx.fillStyle = g2; ctx.fillRect(0, textTop - 80*s, W, bandBottom - textTop + 140*s);
+      }
+    }
+  } else {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, rgb(cat.dark)); g.addColorStop(1, rgb(cat.light));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+
+  // logo, top-left: white Z + red ZEREG mic, sitting directly on the picture
+  const lh2 = L.r*2.1, lw2 = LOGO.naturalWidth ? lh2 * LOGO.naturalWidth / LOGO.naturalHeight : lh2*.8;
+  const lx = L.pad, ly = L.pad*0.7;
+  if (photo){   // soft dark glow behind the logo so it also shows on bright photos
+    const rg = ctx.createRadialGradient(lx + lw2/2, ly + lh2/2, 0, lx + lw2/2, ly + lh2/2, lh2*1.1);
+    rg.addColorStop(0, "rgba(0,0,0,.38)"); rg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = rg; ctx.fillRect(lx - lh2, ly - lh2, lw2 + 2*lh2, 3*lh2);
+  }
+  if (photo){   // same soft glow behind the date (top-right)
+    const dx = W - L.pad - 60*s, dy2 = ly + lh2*0.35;
+    const rg2 = ctx.createRadialGradient(dx, dy2, 0, dx, dy2, 120*s);
+    rg2.addColorStop(0, "rgba(0,0,0,.34)"); rg2.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = rg2; ctx.fillRect(dx - 130*s, dy2 - 130*s, 260*s, 260*s);
+  }
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 10*s; ctx.shadowOffsetY = 2*s;
+  if (LOGO.complete && LOGO.naturalWidth) ctx.drawImage(LOGO, lx, ly, lw2, lh2);
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "top";
+  ctx.font = `600 ${Math.round(19*s*(wide?1:1.12))}px "Fira Sans"`;
+  ctx.fillText("zereg.mn", lx + lw2/2, ly + lh2 + 8*s);
+  ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillStyle = "rgba(255,255,255,.92)";
+  ctx.font = `500 ${Math.round(21*s*(wide?1:1.12))}px "Fira Sans"`;
+  ctx.fillText(today(), W - L.pad, ly + lh2*0.35);
+  ctx.restore(); ctx.textAlign = "left";
+
+  // label pill
+  const text = ($("label").value.trim() || cat.label).toUpperCase();
+  ctx.font = `600 ${Math.round(26*s*(wide?1:1.1))}px "Fira Sans"`;
+  const lw = ctx.measureText(text).width;
+  const px0 = L.pad2 + lineX(lw + 36*s);
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(px0, L.py, lw + 36*s, L.ph, L.ph/2); ctx.fill();
+  ctx.fillStyle = rgb(cat.dark); ctx.textBaseline = "middle"; ctx.fillText(text, px0 + 18*s, L.py + L.ph/2 + 1);
+
+  // headline (soft shadow only on photos)
+  ctx.textBaseline = "top"; ctx.font = `700 ${L.fs}px "Fira Sans"`; ctx.fillStyle = "#fff";
+  if (photo && style.k !== "panel"){ ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 10*s; ctx.shadowOffsetY = 2*s; }
+  let y = L.y;
+  for (const ln of L.lines){ ctx.fillText(ln, L.pad2 + lineX(ctx.measureText(ln).width), y + L.fs*.08); y += L.lh; }
+  ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+
+  $("count").textContent = `${L.title.length} тэмдэгт`;
+  $("fallback").style.display = "none";
+}
+
+function loadFile(f){
+  if (!f || !f.type.startsWith("image/")){ say("Зөвхөн зураг оруулна уу.", "bad"); return; }
+  const img = new Image();
+  img.onload = () => { photo = img; zoom = 1; pOff = {x:0,y:0}; $("zoom").value = 100; $("zoom").disabled = false; $("pickText").textContent = "✓ " + f.name + " — солих бол дахин дарна уу"; draw(); say(""); };
+  img.onerror = () => say("Энэ зургийг уншиж чадсангүй. Өөр зураг (JPG, PNG) сонгоно уу.", "bad");
+  img.src = URL.createObjectURL(f);
+}
+$("file").onchange = e => loadFile(e.target.files[0]);
+const pick = $("pickLabel");
+pick.ondragover = e => { e.preventDefault(); pick.style.borderColor = "var(--red)"; };
+pick.ondragleave = () => { pick.style.borderColor = ""; };
+pick.ondrop = e => { e.preventDefault(); pick.style.borderColor = ""; loadFile(e.dataTransfer.files[0]); };
+let raf = 0;
+const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
+const toC = e => { const r = cv.getBoundingClientRect(); return {x:(e.clientX-r.left)*cv.width/r.width, y:(e.clientY-r.top)*cv.height/r.height}; };
+const pts = new Map(); let drag = null, pinch = null;
+const dist = () => { const [a,b] = [...pts.values()]; return Math.hypot(a.x-b.x, a.y-b.y) || 1; };
+const setZoom = z => { zoom = Math.max(1, Math.min(4, z)); $("zoom").value = Math.round(zoom*100); redraw(); };
+cv.addEventListener("pointerdown", e => {
+  cv.setPointerCapture(e.pointerId); const p = toC(e); pts.set(e.pointerId, p);
+  if (pts.size === 2 && photo){ pinch = {d0: dist(), z0: zoom}; drag = null; return; }
+  const m = 24*size.w/1200;
+  const onText = box && p.x > box.x - m && p.x < box.x + box.w + m && p.y > box.y - m && p.y < box.y + box.h + m;
+  const what = onText ? "text" : (photo ? "photo" : null);
+  if (what){ drag = {what, p, o: what === "text" ? {...tOff} : {...pOff}}; cv.classList.add("dragging"); }
+});
+cv.addEventListener("pointermove", e => {
+  if (!pts.has(e.pointerId)) return;
+  const p = toC(e); pts.set(e.pointerId, p);
+  if (pinch && pts.size >= 2){ setZoom(pinch.z0 * dist() / pinch.d0); return; }
+  if (!drag) return;
+  const d = {x: drag.o.x + p.x - drag.p.x, y: drag.o.y + p.y - drag.p.y};
+  if (drag.what === "text") tOff = d; else pOff = d;
+  redraw();
+});
+const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size){ drag = null; cv.classList.remove("dragging"); } };
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+cv.addEventListener("wheel", e => { if (!photo) return; e.preventDefault(); setZoom(zoom * Math.exp(-e.deltaY * 0.0015)); }, {passive:false});
+$("zoom").oninput = e => { zoom = e.target.value/100; redraw(); };
+$("reset").onclick = () => { zoom = 1; pOff = {x:0,y:0}; tOff = {x:0,y:0}; fontScale = 1;
+  $("zoom").value = 100; $("fsize").value = 100; $("fsizeVal").textContent = "Автомат"; draw(); };
+$("fsize").oninput = e => { fontScale = e.target.value/100;
+  $("fsizeVal").textContent = fontScale === 1 ? "Автомат" : Math.round(fontScale*100) + "%"; redraw(); };
+$("title").oninput = draw;
+$("label").oninput = draw;
+
+function say(t, cls=""){ const m = $("msg"); m.textContent = t; m.className = "msg " + cls; }
+function fileName(){
+  const t = ($("title").value.trim().split(/\s+/).slice(0,4).join("-") || "poster").replace(/[^\p{L}\p{N}-]/gu, "");
+  return `zereg-${t}-${size.k}.jpg`;
+}
+function showFallback(){
+  $("fbimg").src = cv.toDataURL("image/jpeg", .92);
+  $("fallback").style.display = "block";
+}
+$("save").onclick = async () => {
+  say("Бэлдэж байна…");
+  const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", .92));
+  if (!window.claude){                                   // normal website: plain download
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    say("✓ Хадгалагдлаа. Зургийн хавтас (Downloads)-аа шалгана уу. Утсан дээр харагдахгүй бол доорх зургийг удаан дарж хадгална уу.", "ok");
+    if (matchMedia("(pointer:coarse)").matches) showFallback();   // phones: also show the image to long-press
+    return;
+  }
+  let dl = null;
+  try { dl = await Promise.race([window.claude?.use?.("downloads"), new Promise(r => setTimeout(() => r(null), 3000))]); } catch(e){ dl = null; }
+  if (dl){
+    try { await dl.save({ filename: fileName(), data: blob }); say("✓ Хадгалагдлаа. Зургийн хавтас (Downloads)-аа шалгана уу.", "ok"); return; }
+    catch(e){ /* declined or failed -> fallback */ }
+  }
+  showFallback(); say("Доорх зургийг хадгална уу.", "");
+};
+
+// draw once fonts are ready (Mongolian letters Ө Ү included)
+draw();
+Promise.all([700,600,500].map(w => document.fonts.load(`${w} 40px "Fira Sans"`, "Өө Үү Аа"))).then(draw).catch(()=>{});
+}
+</script>
+</body>
+</html>
