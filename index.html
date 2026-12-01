@@ -332,11 +332,11 @@ function draw(){
   }
   }
 
-  // Zereg.mn bottom-right, in the phone's own system font (the same font Facebook uses on that phone)
-  ctx.save(); ctx.fillStyle = "#fff"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  // Zereg.mn bottom-left, in the phone's own system font (the same font Facebook uses on that phone)
+  ctx.save(); ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
   ctx.font = `600 ${Math.round(26*s*(wide?1:1.1))}px -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
   ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 6*s;
-  ctx.fillText("Zereg.mn", W - L.pad, H - L.pad*0.62);
+  ctx.fillText("Zereg.mn", L.pad, H - L.pad*0.62);                 // bottom-left, in line with logo + headline
   ctx.restore(); ctx.textAlign = "left";
 
   // label pill
