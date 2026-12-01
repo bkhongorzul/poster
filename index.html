@@ -203,7 +203,7 @@ function layout(W, H, s, wide){
   const ph = hasLabel ? 46*s : 0, pillGap = hasLabel ? 22*s : 0;
   const top = photo ? Math.max(H*(wide ? .30 : .45), badgeBottom + ph + pillGap + 24*s)
                     : badgeBottom + ph + pillGap + 30*s;
-  const bottom = H - pad*0.9 - 46*s;                        // room for Zereg.mn at the bottom-right
+  const bottom = H - pad*0.9 - 62*s;                        // room for Zereg.mn at the bottom
   let fs = Math.round(64*s*(wide?1:1.25)), lines, lh;
   for (; fs > 30*s; fs -= 2){
     ctx.font = `700 ${fs}px "Fira Sans"`;
@@ -334,8 +334,8 @@ function draw(){
 
   // Zereg.mn bottom-left, in the phone's own system font (the same font Facebook uses on that phone)
   ctx.save(); ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-  ctx.font = `600 ${Math.round(26*s*(wide?1:1.1))}px -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
-  ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 6*s;
+  ctx.font = `700 ${Math.round(36*s*(wide?1:1.1))}px -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+  ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 8*s; ctx.shadowOffsetY = 1*s;
   ctx.fillText("Zereg.mn", L.pad, H - L.pad*0.62);                 // bottom-left, in line with logo + headline
   ctx.restore(); ctx.textAlign = "left";
 
