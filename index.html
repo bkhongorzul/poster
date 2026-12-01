@@ -93,8 +93,6 @@ small.count{float:right;color:var(--mute);font-weight:400;font-size:13px}
         <input type="text" id="label" placeholder="Жижиг шошго (заавал биш), жишээ нь ЯАРАЛТАЙ" maxlength="24">
       </div>
       <div class="chips" id="sizes" role="group" aria-label="Хэмжээ" style="margin-top:12px"></div>
-      <p class="hint" style="margin-top:14px">Лого:</p>
-      <div class="chips" id="logos" role="group" aria-label="Лого"></div>
       <p class="hint" style="margin-top:14px">Текст тод харагдах арга:</p>
       <div class="chips" id="styles" role="group" aria-label="Текстийн дэвсгэр"></div>
     </div>
@@ -147,7 +145,7 @@ let align = ALIGNS.find(x => x.k === store.get("align")) || ALIGNS[0];
 let fontScale = 1;
 let exportK = 1;                         // 2 = high-quality export (double resolution)
 const LOGOSTYLES = [{k:"plain", name:"Лого дэвсгэргүй"}, {k:"circle", name:"Лого дугуй дэвсгэртэй"}];
-let logoStyle = (LOGOSTYLES.find(x => x.k === store.get("logo")) || LOGOSTYLES[0]).k;
+let logoStyle = "circle";   // white circle + soft shadow (chosen)
 
 function chips(el, list, current, onPick, withDot){
   el.innerHTML = list.map(x => `<button type="button" class="chip" data-k="${x.k}" aria-pressed="${x.k===current.k}">${withDot?`<span class="dot" style="background:rgb(${x.light})"></span>`:""}${x.name}</button>`).join("");
@@ -157,7 +155,6 @@ function chips(el, list, current, onPick, withDot){
 }
 chips($("sizes"), SIZES, size, s => { size = s; store.set("size", s.k); tOff = {x:0,y:0}; pOff = {x:0,y:0}; draw(); });
 chips($("styles"), STYLES, style, x => { style = x; store.set("style", x.k); draw(); });
-chips($("logos"), LOGOSTYLES, LOGOSTYLES.find(x => x.k === logoStyle), x => { logoStyle = x.k; store.set("logo", x.k); tOff = {x:tOff.x, y:0}; draw(); });
 chips($("aligns"), ALIGNS, align, x => { align = x; store.set("align", x.k); tOff = {x:0, y:tOff.y}; draw(); });
 
 function wrap(text, maxW){
@@ -200,13 +197,13 @@ function layout(W, H, s, wide){
   const r = Math.round(54*s*(wide?1:1.15));
   const D = Math.round(140*s*(wide ? .85 : 1));                // logo circle size
   const plainH = Math.round(r*2.0);                            // logo height when it has no circle
-  const badgeBottom = logoStyle === "plain" ? pad + plainH + 46*s : pad + D + 10*s;
+  const badgeBottom = (logoStyle === "plain" || logoStyle === "white") ? pad + plainH + 14*s : pad + D + 10*s;
   const maxLines = wide ? 4 : 5;
   const hasLabel = $("label").value.trim() !== "";
   const ph = hasLabel ? 46*s : 0, pillGap = hasLabel ? 22*s : 0;
   const top = photo ? Math.max(H*(wide ? .30 : .45), badgeBottom + ph + pillGap + 24*s)
                     : badgeBottom + ph + pillGap + 30*s;
-  const bottom = logoStyle === "plain" ? H - pad*0.9 : H - pad*0.9 - 46*s;   // circle style: zereg.mn at the bottom
+  const bottom = H - pad*0.9 - 46*s;                        // room for Zereg.mn at the bottom-right
   let fs = Math.round(64*s*(wide?1:1.25)), lines, lh;
   for (; fs > 30*s; fs -= 2){
     ctx.font = `700 ${fs}px "Fira Sans"`;
@@ -257,7 +254,7 @@ function draw(){
     tg.addColorStop(0, "rgba(0,0,0,.35)"); tg.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = tg; ctx.fillRect(0, 0, W, H*.25);
     }
-    if (logoStyle === "circle"){
+    {
     const fb = ctx.createLinearGradient(0, H - 150*s, 0, H);
     fb.addColorStop(0, rgb(cat.dark,.45,0)); fb.addColorStop(1, rgb(cat.dark,.45,.6));
     ctx.fillStyle = fb; ctx.fillRect(0, H - 150*s, W, 150*s);
@@ -291,50 +288,56 @@ function draw(){
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
 
-  if (logoStyle === "circle"){
+  if (logoStyle === "glass"){
+  // frosted glass circle: the photo shows through, blurred and whitened
+  const D = L.D, cxL = L.pad + D/2, cyL = L.pad + D/2;
+  ctx.save(); ctx.shadowColor = "rgba(0,0,0,.30)"; ctx.shadowBlur = 20*s; ctx.shadowOffsetY = 5*s;
+  ctx.fillStyle = "rgba(255,255,255,.01)"; ctx.beginPath(); ctx.arc(cxL, cyL, D/2, 0, Math.PI*2); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.arc(cxL, cyL, D/2, 0, Math.PI*2); ctx.clip();
+  if (photo && "filter" in ctx){ const snap = document.createElement("canvas"); snap.width = W; snap.height = H; snap.getContext("2d").drawImage(cv, 0, 0); ctx.filter = `blur(${Math.round(14*s)}px)`; ctx.drawImage(snap, 0, 0); ctx.filter = "none"; }
+  const gg = ctx.createLinearGradient(0, cyL - D/2, 0, cyL + D/2); gg.addColorStop(0, "rgba(255,255,255,.86)"); gg.addColorStop(1, "rgba(255,255,255,.70)");
+  ctx.fillStyle = gg; ctx.fillRect(cxL - D/2, cyL - D/2, D, D); ctx.restore();
+  ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = Math.max(1, 2*s); ctx.beginPath(); ctx.arc(cxL, cyL, D/2 - 1*s, 0, Math.PI*2); ctx.stroke();
+  if (LOGO_DARK.complete && LOGO_DARK.naturalWidth){ const lh3 = D*0.62, lw3 = lh3*LOGO_DARK.naturalWidth/LOGO_DARK.naturalHeight; ctx.drawImage(LOGO_DARK, cxL - lw3/2, cyL - lh3/2, lw3, lh3); }
+  } else if (logoStyle === "circle"){
   // logo, top-left: the original zereg logo in a white circle (like the Facebook page picture)
   // soft wide shadow + gentle white->light-grey gradient + thin edge, so it sits on the photo instead of looking stuck on
   const D = L.D, bxL = L.pad, byL = L.pad, cxL = bxL + D/2, cyL = byL + D/2;
   ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,.32)"; ctx.shadowBlur = 22*s; ctx.shadowOffsetY = 6*s;
-  const lg = ctx.createLinearGradient(0, byL, 0, byL + D);
-  lg.addColorStop(0, "#ffffff"); lg.addColorStop(.6, "#f7f8fa"); lg.addColorStop(1, "#e6e9ef");
-  ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(cxL, cyL, D/2, 0, Math.PI*2); ctx.fill();
+  ctx.shadowColor = "rgba(0,0,0,.20)"; ctx.shadowBlur = 16*s; ctx.shadowOffsetY = 4*s;
+  // flat, even white, just slightly see-through (no darker rim, so no "moon" look)
+  ctx.fillStyle = "rgba(255,255,255,.90)"; ctx.beginPath(); ctx.arc(cxL, cyL, D/2, 0, Math.PI*2); ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = "rgba(20,26,46,.12)"; ctx.lineWidth = Math.max(1, 2*s);
-  ctx.beginPath(); ctx.arc(cxL, cyL, D/2 - 1*s, 0, Math.PI*2); ctx.stroke();
   if (LOGO_DARK.complete && LOGO_DARK.naturalWidth){
     const lh3 = D*0.62, lw3 = lh3 * LOGO_DARK.naturalWidth / LOGO_DARK.naturalHeight;
     ctx.drawImage(LOGO_DARK, cxL - lw3/2, cyL - lh3/2, lw3, lh3);
   }
-  // zereg.mn small at the bottom-left, lined up with the headline margin
-  ctx.save(); ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-  ctx.font = `700 ${Math.round(23*s*(wide?1:1.1))}px "Open Sans", "Fira Sans", sans-serif`;
-  ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 6*s;
-  ctx.fillText("zereg.mn", L.pad, H - L.pad*0.62);
-  ctx.restore(); ctx.textAlign = "left";
+
   } else {
-  // logo, top-left, no circle. Matches the background automatically:
-  //   bright photo -> original navy logo + very faint white haze
-  //   dark / blue  -> white Z + red mic + very faint dark shade
-  // the shade uses many soft steps so it fades into the photo with no visible edge
-  const img = logoBright ? LOGO_DARK : LOGO;
+  // logo, top-left, no circle: always the original navy logo.
+  // A soft white glow that follows the shape of the logo (not a round spot): invisible on bright photos,
+  // on dark photos it lifts the navy Z off the background.
+  const img = logoStyle === "white" ? LOGO : LOGO_DARK;
   const lh2 = L.plainH, lw2 = img.naturalWidth ? lh2 * img.naturalWidth / img.naturalHeight : lh2*.8;
-  const lx = L.pad, ly = L.pad, gx = lx + lw2/2, gy = ly + lh2*0.6, gr = lh2*1.6;
-  const tint = logoBright ? "255,255,255" : "8,12,30", peak = logoBright ? .55 : .42;
-  const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, gr);
-  for (let i = 0; i <= 10; i++){ const t = i/10; glow.addColorStop(t, `rgba(${tint},${(peak*Math.exp(-4.2*t*t)).toFixed(3)})`); }
-  glow.addColorStop(1, `rgba(${tint},0)`);
-  ctx.fillStyle = glow; ctx.fillRect(gx - gr, gy - gr, gr*2, gr*2);
-  ctx.save();
-  ctx.shadowColor = logoBright ? "rgba(255,255,255,.5)" : "rgba(0,0,0,.45)"; ctx.shadowBlur = 8*s; ctx.shadowOffsetY = logoBright ? 0 : 2*s;
-  if (img.complete && img.naturalWidth) ctx.drawImage(img, lx, ly, lw2, lh2);
-  ctx.shadowColor = "transparent";
-  ctx.fillStyle = logoBright ? "#141a2e" : "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "top";
-  ctx.font = `700 ${Math.round(lh2*0.19)}px "Open Sans", "Fira Sans", sans-serif`;
-  ctx.fillText("zereg.mn", gx, ly + lh2 + 10*s);
-  ctx.restore(); ctx.textAlign = "left";
+  const lx = L.pad, ly = L.pad;
+  if (img.complete && img.naturalWidth){
+    ctx.save();
+    if (logoStyle === "white"){ ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 10*s; ctx.shadowOffsetY = 2*s; ctx.drawImage(img, lx, ly, lw2, lh2); ctx.shadowOffsetY = 0; }
+    else { ctx.shadowColor = "rgba(255,255,255,.85)";
+    for (const [blur, n] of [[26*s, 1], [12*s, 2], [4*s, 1]]){          // wide soft glow + tighter rim
+      ctx.shadowBlur = blur; for (let i = 0; i < n; i++) ctx.drawImage(img, lx, ly, lw2, lh2);
+    } }
+    ctx.shadowColor = "transparent"; ctx.drawImage(img, lx, ly, lw2, lh2);  // crisp logo on top
+    ctx.restore();
   }
+  }
+
+  // Zereg.mn bottom-right, in the phone's own system font (the same font Facebook uses on that phone)
+  ctx.save(); ctx.fillStyle = "#fff"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  ctx.font = `600 ${Math.round(26*s*(wide?1:1.1))}px -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+  ctx.shadowColor = "rgba(0,0,0,.55)"; ctx.shadowBlur = 6*s;
+  ctx.fillText("Zereg.mn", W - L.pad, H - L.pad*0.62);
+  ctx.restore(); ctx.textAlign = "left";
 
   // label pill
   const text = $("label").value.trim().toUpperCase();
