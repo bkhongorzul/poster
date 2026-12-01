@@ -190,9 +190,9 @@ function meanLum(x, y, w, h){
 }
 
 function layout(W, H, s, wide){
-  const pad = W*0.06, title = $("title").value.trim() || "Гарчгаа бичнэ үү";
+  const pad = W*0.08, title = $("title").value.trim() || "Гарчгаа бичнэ үү";
   const r = Math.round(54*s*(wide?1:1.15));                    // logo badge radius
-  const badgeBottom = pad + 2.1*r + 40*s;              // logo + small "zereg.mn" under it
+  const badgeBottom = pad + 1.6*r + 24*s;              // logo + "zereg.mn" beside it
   const maxLines = wide ? 4 : 5;
   const hasLabel = $("label").value.trim() !== "";
   const ph = hasLabel ? 46*s : 0, pillGap = hasLabel ? 22*s : 0;
@@ -229,7 +229,7 @@ function draw(){
   ctx.font = `700 ${L.fs}px "Fira Sans"`;
   const defX = align.k === "left" ? L.pad : align.k === "center" ? (W - blockW)/2 : W - L.pad - blockW;
   const bx = Math.max(10*s, Math.min(W - blockW - 10*s, defX + tOff.x));
-  const by = Math.max(L.pad + 2.1*L.r + 56*s, Math.min(H - L.pad*0.6 - blockH, L.py + tOff.y));   // never over the logo
+  const by = Math.max(L.pad + 1.6*L.r + 40*s, Math.min(H - L.pad*0.6 - blockH, L.py + tOff.y));   // never over the logo
   tOff = {x: bx - defX, y: by - L.py};
   box = {x: bx, y: by, w: blockW, h: blockH};
   const dy = by - L.py;                                          // how far the text moved
@@ -243,7 +243,7 @@ function draw(){
     const x = Math.max(W-pw, Math.min(0, bx0 + pOff.x)), y = Math.max(H-ph, Math.min(0, by0 + pOff.y));
     pOff = {x: x - bx0, y: y - by0};                              // keep the photo covering the poster
     ctx.drawImage(photo, x, y, pw, ph);
-    logoBright = meanLum(L.pad, L.pad, L.r*1.8, L.r*2.1 + 40*s) > 0.62;
+    logoBright = meanLum(L.pad, L.pad, L.r*4.6, L.r*1.6) > 0.62;
     // light shade at the top so the logo badge and photo blend
     if (!logoBright){
     const tg = ctx.createLinearGradient(0, 0, 0, H*.25);
@@ -279,21 +279,17 @@ function draw(){
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
 
-  // logo, top-left: white Z + red ZEREG mic, sitting directly on the picture
-  const lh2 = L.r*2.1, lw2 = LOGO.naturalWidth ? lh2 * LOGO.naturalWidth / LOGO.naturalHeight : lh2*.82;
-  const lx = L.pad, ly = L.pad;                     // equal top and left margin
-  // pick the logo version by how bright the background behind it is
+  // logo, top-left: horizontal lockup  [Z logo]  zereg.mn  (same top and left margin)
+  const lh2 = L.r*1.6, lw2 = LOGO.naturalWidth ? lh2 * LOGO.naturalWidth / LOGO.naturalHeight : lh2*.82;
+  const lx = L.pad, ly = L.pad;
   const bright = logoBright;
   const img = bright ? LOGO_DARK : LOGO;
   ctx.save();
   ctx.shadowColor = bright ? "rgba(255,255,255,.6)" : "rgba(0,0,0,.4)"; ctx.shadowBlur = 8*s; ctx.shadowOffsetY = bright ? 0 : 2*s;
   if (img.complete && img.naturalWidth) ctx.drawImage(img, lx, ly, lw2, lh2);
-  ctx.shadowColor = "transparent";
-  ctx.fillStyle = bright ? "#141a2e" : "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "top";
-  ctx.font = `600 ${Math.round(19*s*(wide?1:1.12))}px "Fira Sans"`;
-  ctx.lineJoin = "round"; ctx.lineWidth = 4*s; ctx.strokeStyle = bright ? "rgba(255,255,255,.6)" : "rgba(0,0,0,.45)";
-  ctx.strokeText("zereg.mn", lx + lw2/2, ly + lh2 + 12*s);
-  ctx.fillText("zereg.mn", lx + lw2/2, ly + lh2 + 12*s);
+  ctx.fillStyle = bright ? "#141a2e" : "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.font = `700 ${Math.round(lh2*0.36)}px "Fira Sans"`;
+  ctx.fillText("zereg.mn", lx + lw2 + lh2*0.16, ly + lh2*0.54);
   ctx.restore(); ctx.textAlign = "left";
 
   // label pill
