@@ -82,16 +82,15 @@ small.count{float:right;color:var(--mute);font-weight:400;font-size:13px}
 
     <div class="step">
       <h2><span class="n">2</span>Гарчиг бичих <small class="count" id="count"></small></h2>
-      <textarea id="title" placeholder="Мэдээний гарчгаа энд бичнэ үү…">Засгийн газар 2027 онд татварын ачааллыг 1.3 их наяд төгрөгөөр бууруулахаар шийдвэрлэв</textarea>
+      <textarea id="title" placeholder="Мэдээний гарчгаа энд бичнэ үү…"></textarea>
       <label class="zoom" style="margin-top:12px">Aa Үсгийн хэмжээ <input type="range" id="fsize" min="60" max="150" value="100"><span id="fsizeVal" class="hint" style="margin:0;min-width:3.5em;text-align:right">Автомат</span></label>
       <div class="chips" id="aligns" role="group" aria-label="Байрлал" style="margin-top:10px"></div>
     </div>
 
     <div class="step">
-      <h2><span class="n">3</span>Ангилал ба хэмжээ</h2>
-      <div class="chips" id="cats" role="group" aria-label="Ангилал"></div>
+      <h2><span class="n">3</span>Хэмжээ ба загвар</h2>
       <div class="row">
-        <input type="text" id="label" placeholder="Өөр шошго (заавал биш), жишээ нь ЯАРАЛТАЙ" maxlength="24">
+        <input type="text" id="label" placeholder="Жижиг шошго (заавал биш), жишээ нь ЯАРАЛТАЙ" maxlength="24">
       </div>
       <div class="chips" id="sizes" role="group" aria-label="Хэмжээ" style="margin-top:12px"></div>
       <p class="hint" style="margin-top:14px">Текст тод харагдах арга:</p>
@@ -136,7 +135,7 @@ const $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d");
 const store = { get(k){ try { return localStorage.getItem("zp-"+k) } catch(e){ return null } },
                 set(k,v){ try { localStorage.setItem("zp-"+k, v) } catch(e){} } };
-let cat = CATS.find(c => c.k === store.get("cat")) || CATS[0];
+const cat = CATS[0];   // one zereg colour (dark blue)
 let size = SIZES.find(s => s.k === store.get("size")) || SIZES[0];
 let photo = null;
 let zoom = 1, pOff = {x:0, y:0}, tOff = {x:0, y:0}, box = null;   // photo zoom/offset, text offset, text box
@@ -151,7 +150,6 @@ function chips(el, list, current, onPick, withDot){
     el.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c===b));
     onPick(list.find(x => x.k === b.dataset.k)); };
 }
-chips($("cats"), CATS, cat, c => { cat = c; store.set("cat", c.k); draw(); }, true);
 chips($("sizes"), SIZES, size, s => { size = s; store.set("size", s.k); tOff = {x:0,y:0}; pOff = {x:0,y:0}; draw(); });
 chips($("styles"), STYLES, style, x => { style = x; store.set("style", x.k); draw(); });
 chips($("aligns"), ALIGNS, align, x => { align = x; store.set("align", x.k); tOff = {x:0, y:tOff.y}; draw(); });
@@ -196,7 +194,8 @@ function layout(W, H, s, wide){
   const r = Math.round(54*s*(wide?1:1.15));                    // logo badge radius
   const badgeBottom = pad*0.7 + 2.1*r + 34*s;          // logo + small "zereg.mn" under it
   const maxLines = wide ? 4 : 5;
-  const ph = 46*s, pillGap = 22*s;
+  const hasLabel = $("label").value.trim() !== "";
+  const ph = hasLabel ? 46*s : 0, pillGap = hasLabel ? 22*s : 0;
   const top = photo ? Math.max(H*(wide ? .30 : .45), badgeBottom + ph + pillGap + 24*s)
                     : badgeBottom + ph + pillGap + 30*s;
   const bottom = H - pad*0.9;
@@ -226,7 +225,7 @@ function draw(){
   const lineX = w => align.k === "left" ? 0 : align.k === "center" ? (blockW - w)/2 : blockW - w;
   const blockH = (L.y + L.lines.length*L.lh) - L.py;
   ctx.font = `600 ${Math.round(26*s*(wide?1:1.1))}px "Fira Sans"`;
-  const pillW = ctx.measureText(($("label").value.trim() || cat.label).toUpperCase()).width + 36*s;
+  const pillW = ctx.measureText($("label").value.trim().toUpperCase()).width + 36*s;
   ctx.font = `700 ${L.fs}px "Fira Sans"`;
   const defX = align.k === "left" ? L.pad : align.k === "center" ? (W - blockW)/2 : W - L.pad - blockW;
   const bx = Math.max(10*s, Math.min(W - blockW - 10*s, defX + tOff.x));
@@ -298,12 +297,14 @@ function draw(){
   ctx.restore(); ctx.textAlign = "left";
 
   // label pill
-  const text = ($("label").value.trim() || cat.label).toUpperCase();
+  const text = $("label").value.trim().toUpperCase();
   ctx.font = `600 ${Math.round(26*s*(wide?1:1.1))}px "Fira Sans"`;
   const lw = ctx.measureText(text).width;
   const px0 = L.pad2 + lineX(lw + 36*s);
-  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(px0, L.py, lw + 36*s, L.ph, L.ph/2); ctx.fill();
-  ctx.fillStyle = rgb(cat.dark); ctx.textBaseline = "middle"; ctx.fillText(text, px0 + 18*s, L.py + L.ph/2 + 1);
+  if (text){
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.roundRect(px0, L.py, lw + 36*s, L.ph, L.ph/2); ctx.fill();
+    ctx.fillStyle = rgb(cat.dark); ctx.textBaseline = "middle"; ctx.fillText(text, px0 + 18*s, L.py + L.ph/2 + 1);
+  }
 
   // headline (soft shadow only on photos)
   ctx.textBaseline = "top"; ctx.font = `700 ${L.fs}px "Fira Sans"`; ctx.fillStyle = "#fff";
@@ -312,7 +313,8 @@ function draw(){
   for (const ln of L.lines){ ctx.fillText(ln, L.pad2 + lineX(ctx.measureText(ln).width), y + L.fs*.08); y += L.lh; }
   ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 
-  $("count").textContent = `${L.title.length} тэмдэгт`;
+  const typed = $("title").value.trim().length;
+  $("count").textContent = typed ? `${typed} тэмдэгт` : "";
   $("fallback").style.display = "none";
 }
 
