@@ -101,6 +101,7 @@ small.count{float:right;color:var(--mute);font-weight:400;font-size:13px}
     <div class="step">
       <h2><span class="n">4</span>Хадгалах</h2>
       <button class="save" id="save">⬇ Постер хадгалах</button>
+      <p class="hint">Утсан дээр: товч дарахад цэс гарна → <b>«Save Image» / «Зураг хадгалах»</b> дарвал шууд зургийн цомогт орно. Мөн Facebook, Messenger руу шууд илгээж болно.</p>
       <p class="msg" id="msg"></p>
       <div id="fallback"><p class="hint">Доорх зурган дээр удаан дарж (утсан дээр) эсвэл баруун товч дарж (компьютер дээр) <b>«Зургийг хадгалах»</b>-ыг сонгоно уу.</p><img id="fbimg" alt="Бэлэн постер"></div>
     </div>
@@ -373,7 +374,18 @@ function showFallback(){
 $("save").onclick = async () => {
   say("Бэлдэж байна…");
   const blob = await new Promise(r => cv.toBlob(r, "image/jpeg", .92));
-  if (!window.claude){                                   // normal website: plain download
+  if (!window.claude){                                   // normal website (GitHub Pages)
+    // phones: open the share menu -> "Save Image" puts it straight into Photos, or share to Facebook/Messenger
+    const file = new File([blob], fileName(), {type: "image/jpeg"});
+    if (matchMedia("(pointer:coarse)").matches && navigator.canShare && navigator.canShare({files: [file]})){
+      try {
+        await navigator.share({files: [file]});
+        say("✓ Болсон. iPhone дээр «Save Image» дарвал Photos-д хадгалагдана.", "ok"); return;
+      } catch(e){
+        if (e && e.name === "AbortError"){ say(""); return; }   // she closed the menu
+      }
+    }
+    // computers (and phones without the share menu): normal download
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fileName();
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
